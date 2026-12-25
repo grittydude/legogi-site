@@ -4,5 +4,6 @@ Public pages for the [L'egogi](https://play.google.com/store/apps/details?id=com
 
 - `/` — landing page
 - `/privacy/` — privacy policy (linked from Google Play and the app)
+- `/app/notices.json` — announcements, update notices and feature switches, read by the app about once a day. **Changes here reach every user.** How to edit it: `docs/notices.md` in the app repo.
 
 Keep the privacy policy in step with the app; see the "Update these before new features launch" table in the Play Console answers doc.
