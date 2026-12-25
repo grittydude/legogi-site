@@ -18,6 +18,8 @@ export function compare(a, b) {
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
 }
 
+export const day = d => (isDay(d) ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : String(d));
+
 const isText = (v, max) => typeof v === 'string' && v.trim() !== '' && v.length <= max;
 
 function limits(o) {
@@ -27,6 +29,22 @@ function limits(o) {
   if (!e.length && o.minVersion && o.maxVersion && compare(o.minVersion, o.maxVersion) > 0) e.push('The oldest version is newer than the newest one.');
   if (!e.length && o.from && o.until && o.from > o.until) e.push('The last day is before the first day.');
   return [...new Set(e)];
+}
+
+export const isKnown = o => Object.hasOwn(FEATURES, o.feature);
+
+/** Where a switch-off stands on the day [today]. The app leaves out a broken one. */
+export function offState(o, today) {
+  if (limits(o).length) return 'broken';
+  if (o.until && o.until < today) return 'ended';
+  return o.from && o.from > today ? 'later' : 'now';
+}
+
+/** Who a switch-off reaches, in words. */
+export function reach(o) {
+  const { minVersion: min, maxVersion: max, from, until } = o;
+  return (min && max ? `versions ${min} to ${max}` : max ? `versions up to ${max}` : min ? `versions from ${min}` : 'ALL versions') +
+    (from ? `, from ${day(from)}` : '') + (until ? `, until ${day(until)}` : '');
 }
 
 export function noticeProblems(n) {
@@ -50,12 +68,11 @@ export function fileProblems(f) {
     else if (!isVersion(f.latestVersion) || compare(f.requiredVersion, f.latestVersion) > 0) e.push('You can’t require a version newer than the newest one on Google Play.');
   }
   if (f.requiredReason != null && !isText(f.requiredReason, 300)) e.push('The reason must be up to 300 characters.');
-  for (const o of f.off) {
-    if (!Object.hasOwn(FEATURES, o.feature)) e.push(`Unknown feature: ${o.feature}.`);
-    else {
-      if (!isText(o.message, 300)) e.push(`${FEATURES[o.feature]}: write a message of up to 300 characters.`);
-      e.push(...limits(o).map(x => `${FEATURES[o.feature]}: ${x}`));
-    }
+  // One for a feature this page doesn't know is kept as it is: a newer app may
+  // use it, and it must never stop something urgent from being published.
+  for (const o of f.off.filter(isKnown)) {
+    if (!isText(o.message, 300)) e.push(`${FEATURES[o.feature]}: write a message of up to 300 characters.`);
+    e.push(...limits(o).map(x => `${FEATURES[o.feature]}: ${x}`));
   }
   if (f.notices.length > MAX_NOTICES) e.push(`Keep to ${MAX_NOTICES} announcements. Delete some old ones.`);
   if (new Set(f.notices.map(n => n.id)).size !== f.notices.length) e.push('Two announcements have the same ID.');
@@ -92,8 +109,16 @@ export function describeChanges(a, b) {
   for (const [id, name] of Object.entries(FEATURES)) {
     const x = a.off.filter(o => o.feature === id), y = b.off.filter(o => o.feature === id);
     if (same(x, y)) continue;
-    out.push(!y.length ? `Switch ${name} back on` : !x.length ? `Switch off ${name}` : `Change the message for ${name}`);
+    const was = x.map(reach).join(' and '), is = y.map(reach).join(' and ');
+    if (!y.length) out.push(`Switch ${name} back on`);
+    else if (!x.length) out.push(`Switch off ${name} for ${is}`);
+    else {
+      if (was !== is) out.push(`Switch off ${name} for ${is} (before: ${was})`);
+      if (was === is || !same(x.map(o => o.message), y.map(o => o.message))) out.push(`Change the message for ${name}`);
+    }
   }
+  const kept = b.off.filter(o => !isKnown(o)).map(o => JSON.stringify(o));
+  for (const o of a.off) if (!isKnown(o) && !kept.includes(JSON.stringify(o))) out.push(`Remove the switch-off for “${o.feature}”`);
   if (a.latestVersion !== b.latestVersion) out.push(b.latestVersion ? `Newest version is ${b.latestVersion}: older ones are told to update` : 'Stop announcing new versions');
   if (a.requiredVersion !== b.requiredVersion) out.push(b.requiredVersion ? `BLOCK the app for versions older than ${b.requiredVersion}` : 'Stop requiring an update');
   if (b.requiredVersion && a.requiredVersion && a.requiredReason !== b.requiredReason) out.push('Change the reason for the required update');
