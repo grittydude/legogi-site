@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <title>L'egogi admin</title>
+  <link rel="icon" href="../assets/icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="stylesheet" href="admin.css">
+  <script type="module" src="admin.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <span class="wordmark">
+      <img class="on-light" src="../assets/wordmark-light-bg.png" alt="L'egogi">
+      <img class="on-dark" src="../assets/wordmark-dark-bg.png" alt="L'egogi">
+    </span>
+    <span class="muted">Admin</span>
+    <button id="signout" class="link" type="button" hidden>Sign out</button>
+  </header>
+
+  <main>
+    <noscript>This page needs JavaScript.</noscript>
+    <p id="status" class="status" role="status" hidden></p>
+
+    <form id="signin" hidden>
+      <h1>Sign in</h1>
+      <p>Paste your GitHub key for the L'egogi site. This page forgets it when you reload, leave or close it.</p>
+      <input type="text" name="username" value="legogi-admin" autocomplete="username" hidden>
+      <label for="token">GitHub key</label>
+      <input id="token" type="password" autocomplete="current-password" required spellcheck="false">
+      <button class="primary" type="submit">Sign in</button>
+      <details>
+        <summary>How to get a key</summary>
+        <ol>
+          <li>Sign in to GitHub as <strong>grittydude</strong> and open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">New fine-grained token</a>.</li>
+          <li>Name it "L'egogi admin" and choose an expiry of 90 days.</li>
+          <li>Under Repository access, pick <strong>Only select repositories</strong>, then <strong>legogi-site</strong>.</li>
+          <li>Under Permissions, set <strong>Contents</strong> to <strong>Read and write</strong>. Leave everything else alone.</li>
+          <li>Generate it and save it in your password manager. Never send it to anyone.</li>
+        </ol>
+      </details>
+    </form>
+
+    <div id="editor" hidden>
+      <section aria-labelledby="h-notices">
+        <div class="head">
+          <h2 id="h-notices">Announcements</h2>
+          <button id="add" type="button">New announcement</button>
+        </div>
+        <p class="muted">Shown on the app's Home screen, one at a time, until dismissed. Known problems come first.</p>
+        <ul id="notices" class="list"></ul>
+      </section>
+
+      <section aria-labelledby="h-off">
+        <h2 id="h-off">Features</h2>
+        <p class="muted">Switch one off if it's broken. People see your message instead.</p>
+        <div id="features" class="list"></div>
+      </section>
+
+      <section aria-labelledby="h-versions">
+        <h2 id="h-versions">App versions</h2>
+        <label for="latest">Newest version on Google Play</label>
+        <input id="latest" class="short" inputmode="decimal" placeholder="1.0.1" autocomplete="off">
+        <p class="hint">Older versions see "A new version is out". Change this only after the release is live for everyone.</p>
+        <label class="check"><input id="require" type="checkbox"> Make people on old versions update</label>
+        <div id="requirebox" class="nested" hidden>
+          <p class="warn">This blocks the app for those people until they update. They can still back up and export. Use it only when an old version can harm someone's records.</p>
+          <label for="required">Oldest version still allowed</label>
+          <input id="required" class="short" inputmode="decimal" placeholder="1.0.1" autocomplete="off">
+          <label for="reason">Why (people will read this)</label>
+          <textarea id="reason" rows="2" maxlength="300"></textarea>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="publishbar" class="publish" hidden>
+    <span id="changes" class="muted">No changes</span>
+    <button id="undo" class="link" type="button" hidden>Undo all</button>
+    <button id="publish" class="primary" type="button" disabled>Publish</button>
+  </footer>
+
+  <dialog id="noticedialog" aria-labelledby="nd-title">
+    <form method="dialog" id="noticeform" novalidate>
+      <h2 id="nd-title">New announcement</h2>
+      <label for="n-title">Title</label>
+      <input id="n-title" maxlength="80" autocomplete="off">
+      <label for="n-body">Message</label>
+      <textarea id="n-body" rows="4" maxlength="400"></textarea>
+      <label for="n-kind">Type</label>
+      <select id="n-kind"><option value="news">News</option><option value="problem">Known problem</option></select>
+      <label for="n-to">Button</label>
+      <select id="n-to">
+        <option value="">No button</option>
+        <option value="email">Email us</option>
+        <option value="play">Open Google Play</option>
+        <option value="page">Open a page on our site</option>
+      </select>
+      <div id="n-pagebox" hidden>
+        <label for="n-page">Page, such as /privacy/</label>
+        <input id="n-page" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="n-labelbox" hidden>
+        <label for="n-label">Button text</label>
+        <input id="n-label" maxlength="24" autocomplete="off">
+      </div>
+      <details id="n-limits">
+        <summary>Dates and versions (optional)</summary>
+        <div class="pair">
+          <div><label for="n-from">First day</label><input id="n-from" type="date"></div>
+          <div><label for="n-until">Last day</label><input id="n-until" type="date"></div>
+          <div><label for="n-min">Oldest version</label><input id="n-min" placeholder="1.0.1" autocomplete="off"></div>
+          <div><label for="n-max">Newest version</label><input id="n-max" placeholder="1.2.0" autocomplete="off"></div>
+        </div>
+      </details>
+      <label class="check" id="n-againbox" hidden><input id="n-again" type="checkbox"> Show it again to people who dismissed it</label>
+      <p class="label">In the app</p>
+      <div class="preview" id="preview"></div>
+      <ul id="n-errors" class="errors" role="alert"></ul>
+      <div class="actions">
+        <button type="button" class="link" id="n-cancel">Cancel</button>
+        <button type="submit" class="primary">Done</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="c-title">
+    <h2 id="c-title">Publish to everyone?</h2>
+    <ul id="c-list"></ul>
+    <p class="muted">People see this the next time they open the app, within about a day.</p>
+    <div class="actions">
+      <button type="button" class="link" id="c-cancel">Cancel</button>
+      <button type="button" class="primary" id="c-go">Publish</button>
+    </div>
+  </dialog>
+</body>
+</html>
